@@ -1,0 +1,821 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WaveArt — Polar Function Visualizer</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  background: #000;
+  color: #c0c0e0;
+  font-family: 'Courier New', monospace;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  user-select: none;
+}
+
+header {
+  padding: 9px 20px;
+  border-bottom: 1px solid #1a1a35;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-shrink: 0;
+  transition: background 0.2s, border-color 0.2s;
+}
+
+header h1 {
+  font-size: 16px;
+  letter-spacing: 5px;
+  font-weight: bold;
+  color: #9977ff;
+  text-shadow: 0 0 18px rgba(153,119,255,0.7);
+}
+
+.sep { color: #222244; font-size: 16px; }
+
+.sub {
+  color: #8888bb;
+  font-size: 13px;
+}
+
+.sub span { color: #9977ff; }
+
+#main {
+  flex: 1;
+  display: flex;
+  min-height: 0;
+}
+
+#canvas-wrap {
+  flex: 1;
+  overflow: hidden;
+  position: relative;
+  min-height: 0;
+}
+
+canvas { display: block; }
+
+#sidebar {
+  width: 240px;
+  flex-shrink: 0;
+  background: #07071a;
+  border-left: 1px solid #1a1a35;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  overflow: hidden;
+}
+
+.s-section {
+  padding: 12px 12px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.s-section + .s-section {
+  border-top: 1px solid #1a1a35;
+  flex-shrink: 0;
+}
+
+.s-section.grow { flex-shrink: 1; }
+
+.s-section.grow {
+  flex: 1;
+  min-height: 0;
+}
+
+#sidebar-title {
+  font-size: 11px;
+  font-weight: bold;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: #9999cc;
+}
+
+#input-col {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+#prompt-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.prompt {
+  color: #aa99ee;
+  font-size: 15px;
+  white-space: nowrap;
+  font-style: italic;
+  flex-shrink: 0;
+}
+
+#funcInput {
+  flex: 1;
+  min-width: 0;
+  background: #0d0d28;
+  border: 1px solid #3a3a66;
+  border-radius: 4px;
+  color: #dde4ff;
+  padding: 7px 9px;
+  font-family: 'Courier New', monospace;
+  font-size: 13px;
+  outline: none;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+#funcInput:focus {
+  border-color: #8866ff;
+  box-shadow: 0 0 12px rgba(136,102,255,0.4);
+}
+
+#funcInput::placeholder {
+  color: #555580;
+  font-style: italic;
+}
+
+.btn {
+  background: #0f0f2e;
+  border: 1px solid #2e2e60;
+  border-radius: 4px;
+  color: #aabbdd;
+  padding: 8px 16px;
+  cursor: pointer;
+  font-family: 'Courier New', monospace;
+  font-size: 13px;
+  font-weight: bold;
+  transition: all 0.15s;
+  white-space: nowrap;
+}
+
+.btn:hover { background: #16163a; color: #c8d0f0; }
+
+.btn-add { background: #1a1250; border-color: #6644cc; color: #bbaaff; width: 100%; }
+.btn-add:hover {
+  background: #6644cc;
+  border-color: #9977ff;
+  color: #fff;
+  box-shadow: 0 0 12px rgba(102,68,204,0.6);
+}
+
+.btn-reset { background: #180a10; border-color: #883344; color: #ee8899; }
+.btn-reset:hover { background: #2a0d14; border-color: #cc3355; color: #ffaabb; box-shadow: 0 0 10px rgba(204,51,85,0.4); }
+
+.btn-dl { background: #081a10; border-color: #337755; color: #77ddaa; }
+.btn-dl:hover { background: #0d2a1a; border-color: #33aa66; color: #88ffcc; box-shadow: 0 0 10px rgba(51,170,102,0.4); }
+
+#func-list-wrap {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+#func-list-wrap::-webkit-scrollbar { width: 4px; }
+#func-list-wrap::-webkit-scrollbar-track { background: transparent; }
+#func-list-wrap::-webkit-scrollbar-thumb { background: #2a2a55; border-radius: 2px; }
+
+#func-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.ftag {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 9px;
+  background: #0d0d26;
+  border: 1px solid #33336a;
+  border-radius: 5px;
+  font-size: 13px;
+  color: #c8d4ee;
+  flex-shrink: 0;
+}
+
+.ftag-expr {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fdot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.fremove {
+  flex-shrink: 0;
+  background: none;
+  border: none;
+  color: #44446a;
+  cursor: pointer;
+  font-size: 15px;
+  line-height: 1;
+  padding: 0;
+  transition: color 0.15s;
+}
+
+.fremove:hover { color: #ff6677; }
+
+#errmsg {
+  color: #ff6677;
+  font-size: 12px;
+  min-height: 14px;
+}
+
+#examples-wrap {
+  height: 180px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  flex-shrink: 0;
+}
+
+#examples-wrap::-webkit-scrollbar { width: 4px; }
+#examples-wrap::-webkit-scrollbar-track { background: transparent; }
+#examples-wrap::-webkit-scrollbar-thumb { background: #2a2a55; border-radius: 2px; }
+
+#examples {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+#examples::-webkit-scrollbar { width: 4px; }
+#examples::-webkit-scrollbar-track { background: transparent; }
+#examples::-webkit-scrollbar-thumb { background: #2a2a55; border-radius: 2px; }
+
+.expill {
+  background: #0d0d28;
+  border: 1px solid #3a3a70;
+  border-radius: 5px;
+  color: #aabde0;
+  font-family: 'Courier New', monospace;
+  font-size: 13px;
+  padding: 7px 10px;
+  cursor: pointer;
+  transition: all 0.15s;
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  width: 100%;
+}
+
+.expill:hover {
+  background: #1a1a40;
+  border-color: #7766ee;
+  color: #ccd4ff;
+  box-shadow: 0 0 10px rgba(119,102,238,0.4);
+}
+
+.expill .elabel {
+  color: #7777aa;
+  font-size: 11px;
+  font-weight: bold;
+  margin-right: 5px;
+}
+
+.expill:hover .elabel {
+  color: #aabbdd;
+}
+
+/* ── Theme toggle button ── */
+.btn-theme {
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  border-color: #2e2e60;
+  flex-shrink: 0;
+}
+
+/* ── Light mode ── */
+body.light { background: #f0f0f8; color: #1a1a33; }
+
+body.light header {
+  background: #e8e8f5;
+  border-bottom-color: #c0c0d8;
+}
+
+body.light header h1 {
+  color: #5533bb;
+  text-shadow: 0 0 14px rgba(85,51,187,0.3);
+}
+
+body.light #sidebar {
+  background: #eaeaf5;
+  border-left-color: #c0c0d8;
+}
+
+body.light .s-section + .s-section { border-top-color: #c8c8e0; }
+
+body.light #sidebar-title { color: #5555aa; }
+
+body.light .prompt { color: #6655cc; }
+
+body.light #funcInput {
+  background: #fff;
+  border-color: #aaaacc;
+  color: #1a1a33;
+}
+
+body.light #funcInput::placeholder { color: #aaaacc; }
+
+body.light #funcInput:focus {
+  border-color: #7755ee;
+  box-shadow: 0 0 10px rgba(119,85,238,0.2);
+}
+
+body.light .btn {
+  background: #ddddf0;
+  border-color: #aaaacc;
+  color: #334466;
+}
+
+body.light .btn:hover { background: #cccce8; color: #111133; }
+
+body.light .btn-add {
+  background: #d8d0ff;
+  border-color: #8866dd;
+  color: #3311aa;
+}
+body.light .btn-add:hover { background: #8866dd; color: #fff; }
+
+body.light .btn-reset { background: #fde8ec; border-color: #cc4466; color: #aa1133; }
+body.light .btn-reset:hover { background: #cc4466; color: #fff; }
+
+body.light .btn-dl { background: #e0f8ec; border-color: #339966; color: #116633; }
+body.light .btn-dl:hover { background: #339966; color: #fff; }
+
+body.light .ftag { background: #ddddf5; border-color: #aaaacc; color: #1a1a44; }
+body.light .fremove { color: #aaaacc; }
+
+body.light .expill { background: #ddddf5; border-color: #aaaacc; color: #334466; }
+body.light .expill:hover { background: #c8c0ff; border-color: #7755ee; color: #1a0066; }
+body.light .expill .elabel { color: #7777aa; }
+
+body.light #errmsg { color: #cc2244; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>WAVEART</h1>
+  <div style="margin-left:auto; display:flex; gap:8px; align-items:center;">
+    <button class="btn btn-theme" id="themeBtn" title="Toggle light/dark mode">☀</button>
+    <button class="btn btn-reset" id="resetBtn">Reset</button>
+    <button class="btn btn-dl" id="downloadBtn">Save PNG</button>
+  </div>
+</header>
+
+<div id="main">
+  <div id="canvas-wrap">
+    <canvas id="canvas"></canvas>
+  </div>
+
+  <div id="sidebar">
+    <div class="s-section">
+      <div id="sidebar-title">Add function</div>
+      <div id="input-col">
+        <div id="prompt-row">
+          <span class="prompt">r(t) =</span>
+          <input id="funcInput" type="text"
+            placeholder="e.g. sin(3*t)"
+            autocomplete="off" spellcheck="false">
+        </div>
+        <button class="btn btn-add" id="addBtn">Add [Enter]</button>
+        <div id="errmsg"></div>
+      </div>
+    </div>
+    <div class="s-section">
+      <div id="sidebar-title">Examples</div>
+      <div id="examples-wrap"><div id="examples"></div></div>
+    </div>
+    <div class="s-section grow">
+      <div id="sidebar-title">Active curves</div>
+      <div id="func-list-wrap"><div id="func-list"></div></div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ─── Elements ───────────────────────────────────────────────── */
+const canvas   = document.getElementById('canvas');
+const ctx      = canvas.getContext('2d');
+const input    = document.getElementById('funcInput');
+const listEl   = document.getElementById('func-list');
+const errmsg   = document.getElementById('errmsg');
+
+/* ─── Example functions ──────────────────────────────────────── */
+const EXAMPLES = [
+  { label: 'Rose 3',      expr: 'sin(3*t)'                  },
+  { label: 'Rose 5',      expr: 'sin(5*t)'                  },
+  { label: 'Cardioid',    expr: '1 + cos(t)'                },
+  { label: 'Limaçon',     expr: '1 + 2*cos(t)'              },
+  { label: 'Lemniscate',  expr: 'sqrt(abs(cos(2*t)))'       },
+  { label: 'Spiral',      expr: 't / (4*PI)'                },
+  { label: 'Flower',      expr: '1 + 0.5*sin(8*t)'          },
+  { label: 'Star',        expr: 'abs(cos(3*t)) + 0.4'       },
+  { label: 'Butterfly',   expr: 'exp(sin(t)) - 2*cos(4*t)'  },
+  { label: 'Hypnotic',    expr: 'sin(2*t) * cos(3*t)'       },
+  { label: 'Sunflower',   expr: '1 + 0.3*sin(12*t)'         },
+  { label: 'Atom',        expr: 'cos(t) * sin(2*t)'         },
+  { label: 'Wave',        expr: 'sin(t) + sin(2*t) * 0.5'   },
+  { label: 'Galaxy',      expr: '1 + cos(t) * sin(5*t)'     },
+];
+
+(function buildExamples() {
+  const wrap = document.getElementById('examples');
+  EXAMPLES.forEach(({ label, expr }) => {
+    const pill = document.createElement('button');
+    pill.className = 'expill';
+    pill.innerHTML = `<span class="elabel">${label}</span>${expr}`;
+    pill.title = `Add: r(t) = ${expr}`;
+    pill.addEventListener('click', () => addFunc(expr));
+    wrap.appendChild(pill);
+  });
+})();
+
+/* ─── Palette ────────────────────────────────────────────────── */
+const PALETTE = [
+  '#ff4d6d', '#4df7c8', '#ffe84d', '#aa77ff',
+  '#ff914d', '#4dc8ff', '#b0ff4d', '#ff4db8',
+  '#4d88ff', '#ffb34d', '#4dffa0', '#dd55ff',
+  '#ff7744', '#44ffdd', '#ffee44', '#cc88ff',
+];
+
+/* ─── Config ─────────────────────────────────────────────────── */
+const T_MAX         = 4 * Math.PI;   // 2 full rotations
+const N_STEPS       = 5000;          // points per curve
+const FRAMES_TOTAL  = 150;           // animation frames (≈ 2.5s at 60fps)
+const STEPS_PER_FR  = Math.ceil(N_STEPS / FRAMES_TOTAL);
+
+/* ─── State ──────────────────────────────────────────────────── */
+let funcs  = [];   // { expr, pts, color, step, done }
+let rafId  = null;
+
+/* ─── Helpers ────────────────────────────────────────────────── */
+const DPR    = () => window.devicePixelRatio || 1;
+const SC     = () => Math.min(canvas.width, canvas.height) * 0.135;
+const CENTER = () => ({ x: canvas.width / 2, y: canvas.height / 2 });
+
+/* ─── Expression compiler ────────────────────────────────────── */
+function compile(raw) {
+  const src = raw
+    .replace(/\^/g,                  '**')
+    .replace(/\btheta\b/gi,          't')
+    .replace(/\bPI\b|\bpi\b/g,       'Math.PI')
+    .replace(/\basin\b/g,            'Math.asin')
+    .replace(/\bacos\b/g,            'Math.acos')
+    .replace(/\batan2\b/g,           'Math.atan2')
+    .replace(/\batan\b/g,            'Math.atan')
+    .replace(/\bsinh\b/g,            'Math.sinh')
+    .replace(/\bcosh\b/g,            'Math.cosh')
+    .replace(/\btanh\b/g,            'Math.tanh')
+    .replace(/\bsin\b/g,             'Math.sin')
+    .replace(/\bcos\b/g,             'Math.cos')
+    .replace(/\btan\b/g,             'Math.tan')
+    .replace(/\bsqrt\b/g,            'Math.sqrt')
+    .replace(/\bcbrt\b/g,            'Math.cbrt')
+    .replace(/\bpow\b/g,             'Math.pow')
+    .replace(/\babs\b/g,             'Math.abs')
+    .replace(/\bexp\b/g,             'Math.exp')
+    .replace(/\blog2\b/g,            'Math.log2')
+    .replace(/\blog10\b/g,           'Math.log10')
+    .replace(/\blog\b/g,             'Math.log')
+    .replace(/\bfloor\b/g,           'Math.floor')
+    .replace(/\bceil\b/g,            'Math.ceil')
+    .replace(/\bround\b/g,           'Math.round')
+    .replace(/\bsign\b/g,            'Math.sign')
+    .replace(/\bmax\b/g,             'Math.max')
+    .replace(/\bmin\b/g,             'Math.min')
+    .replace(/\bmod\b/g,             '%')
+    .replace(/\bE\b(?![a-zA-Z0-9_])/, 'Math.E')
+    .replace(/\be\b/g,               'Math.E');
+
+  const fn = new Function('t', `"use strict"; return +(${src});`);
+  // Validate with a few test values
+  [0, 0.1, 1, Math.PI, Math.PI * 2].forEach(v => {
+    const r = fn(v);
+    if (r === null || r === undefined) throw new Error('expression returned null');
+  });
+  return fn;
+}
+
+/* ─── Pre-compute curve points ───────────────────────────────── */
+function buildPoints(fn) {
+  // Store as flat [rx0, ry0, rx1, ry1, ...] in math-space (before scale)
+  const pts = new Float64Array((N_STEPS + 1) * 2);
+  let prevR = NaN;
+  for (let i = 0; i <= N_STEPS; i++) {
+    const t = (i / N_STEPS) * T_MAX;
+    let r;
+    try { r = fn(t); } catch (_) { r = NaN; }
+    if (!Number.isFinite(r)) { pts[i*2] = NaN; pts[i*2+1] = NaN; prevR = NaN; continue; }
+    // Mark discontinuities as breaks
+    if (Number.isFinite(prevR) && Math.abs(r - prevR) > 8) {
+      pts[i*2] = NaN; pts[i*2+1] = NaN;
+      prevR = r;
+      continue;
+    }
+    pts[i*2]   = r * Math.cos(t);
+    pts[i*2+1] = r * Math.sin(t);
+    prevR = r;
+  }
+  return pts;
+}
+
+/* ─── Add function ───────────────────────────────────────────── */
+function addFunc(expr) {
+  expr = expr.trim();
+  if (!expr) return;
+  errmsg.textContent = '';
+  let fn, pts;
+  try {
+    fn  = compile(expr);
+    pts = buildPoints(fn);
+  } catch (e) {
+    errmsg.textContent = '✗  ' + e.message;
+    return;
+  }
+  const color = PALETTE[funcs.length % PALETTE.length];
+  funcs.push({ expr, pts, color, step: 0, done: false });
+  renderList();
+  input.value = '';
+  if (!rafId) animLoop();
+}
+
+/* ─── Render function list ───────────────────────────────────── */
+function renderList() {
+  listEl.innerHTML = '';
+  funcs.forEach((f, i) => {
+    const tag = document.createElement('div');
+    tag.className = 'ftag';
+
+    const dot = document.createElement('div');
+    dot.className = 'fdot';
+    dot.style.background = f.color;
+    dot.style.boxShadow = `0 0 5px ${f.color}99`;
+
+    const lbl = document.createElement('span');
+    lbl.className = 'ftag-expr';
+    lbl.textContent = `r(t) = ${f.expr}`;
+
+    const rm = document.createElement('button');
+    rm.className = 'fremove';
+    rm.textContent = '×';
+    rm.title = 'Remove';
+    rm.addEventListener('click', () => {
+      funcs.splice(i, 1);
+      renderList();
+      if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+      redraw();
+    });
+
+    tag.append(dot, lbl, rm);
+    listEl.appendChild(tag);
+  });
+}
+
+/* ─── Background / grid ──────────────────────────────────────── */
+function drawBg(clean = false) {
+  const { width: W, height: H } = canvas;
+  const sc   = SC();
+  const dpr  = DPR();
+  const { x: cx, y: cy } = CENTER();
+
+  const L = lightMode;
+  ctx.fillStyle = L ? '#f5f5ff' : '#000';
+  ctx.fillRect(0, 0, W, H);
+
+  /* Cartesian half-unit grid */
+  ctx.strokeStyle = L ? '#ddddf0' : '#080812';
+  ctx.lineWidth = 1;
+  strokeGrid(cx, cy, W, H, sc * 0.5);
+
+  /* Cartesian unit grid */
+  ctx.strokeStyle = L ? '#ccccee' : '#0f0f22';
+  strokeGrid(cx, cy, W, H, sc);
+
+  /* Polar concentric circles */
+  ctx.strokeStyle = L ? '#ccccee' : '#0c0c1e';
+  ctx.lineWidth = 1;
+  const maxR = Math.hypot(Math.max(cx, W - cx), Math.max(cy, H - cy));
+  for (let r = sc; r < maxR; r += sc) {
+    ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke();
+  }
+
+  /* Polar radial spokes (every 30°) */
+  ctx.strokeStyle = L ? '#ccccee' : '#0c0c1e';
+  for (let a = 0; a < Math.PI * 2; a += Math.PI / 6) {
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.lineTo(cx + Math.cos(a) * maxR, cy - Math.sin(a) * maxR);
+    ctx.stroke();
+  }
+
+  /* Canvas subtitle */
+  if (!clean) {
+    const dprS = DPR();
+    ctx.fillStyle = L ? '#5544aa' : '#7766bb';
+    ctx.font = `${Math.round(14 * dprS)}px 'Courier New', monospace`;
+    ctx.textAlign = 'left';
+    ctx.fillText('Type any function of t and watch it trace around the unit circle.', 16 * dprS, 22 * dprS);
+    ctx.fillText('Layer multiple curves to build complex patterns.', 16 * dprS, 42 * dprS);
+  }
+
+  /* Axes */
+  ctx.strokeStyle = L ? '#9999bb' : '#1c1c3c';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.moveTo(0, cy); ctx.lineTo(W, cy); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(cx, 0); ctx.lineTo(cx, H); ctx.stroke();
+
+  /* Axis tick labels */
+  const fs = Math.round(10 * dpr);
+  ctx.font = `${fs}px monospace`;
+  ctx.fillStyle = L ? '#9999bb' : '#1c1c3c';
+  ctx.textAlign = 'center';
+  for (let i = Math.ceil(-cx / sc); i <= Math.floor((W - cx) / sc); i++) {
+    if (i === 0) continue;
+    ctx.fillText(i, cx + i * sc, cy + 14 * dpr);
+  }
+  ctx.textAlign = 'right';
+  for (let i = Math.ceil(-(H - cy) / sc); i <= Math.floor(cy / sc); i++) {
+    if (i === 0) continue;
+    ctx.fillText(i, cx - 5 * dpr, cy - i * sc + 4 * dpr);
+  }
+
+  /* Unit circle (reference) */
+  ctx.strokeStyle = L ? '#8888cc' : '#1e1e44';
+  ctx.lineWidth = 1.5;
+  ctx.setLineDash([5 * dpr, 5 * dpr]);
+  ctx.beginPath(); ctx.arc(cx, cy, sc, 0, Math.PI * 2); ctx.stroke();
+  ctx.setLineDash([]);
+
+  ctx.fillStyle = L ? '#8888cc' : '#1e1e44';
+  ctx.font = `${Math.round(9 * dpr)}px monospace`;
+  ctx.textAlign = 'left';
+  ctx.fillText('r=1', cx + sc + 4 * dpr, cy - 4 * dpr);
+}
+
+function strokeGrid(cx, cy, W, H, step) {
+  for (let x = cx % step; x < W; x += step) {
+    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke();
+  }
+  for (let y = cy % step; y < H; y += step) {
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+  }
+}
+
+/* ─── Draw one curve ─────────────────────────────────────────── */
+function drawFunc(f, toStep) {
+  const sc  = SC();
+  const dpr = DPR();
+  const { x: cx, y: cy } = CENTER();
+
+  ctx.strokeStyle = f.color;
+  ctx.lineWidth   = 1.8 * dpr;
+  ctx.lineJoin    = 'round';
+  ctx.lineCap     = 'round';
+  ctx.beginPath();
+
+  let pen = false;
+  for (let i = 0; i <= toStep; i++) {
+    const rx = f.pts[i * 2];
+    const ry = f.pts[i * 2 + 1];
+    if (isNaN(rx)) { ctx.stroke(); ctx.beginPath(); pen = false; continue; }
+    const px = cx + rx * sc;
+    const py = cy - ry * sc;
+    if (!pen) { ctx.moveTo(px, py); pen = true; }
+    else       ctx.lineTo(px, py);
+  }
+  ctx.stroke();
+
+  /* Animated tip */
+  if (!f.done && toStep > 0) {
+    const t  = (toStep / N_STEPS) * T_MAX;
+    const rx = f.pts[toStep * 2];
+    const ry = f.pts[toStep * 2 + 1];
+    if (!isNaN(rx)) {
+      const px = cx + rx * sc;
+      const py = cy - ry * sc;
+      const ux = cx + Math.cos(t) * sc;   // point on unit circle
+      const uy = cy - Math.sin(t) * sc;
+
+      /* Dashed arm: origin → current curve point */
+      ctx.strokeStyle = f.color + '44';
+      ctx.lineWidth   = dpr;
+      ctx.setLineDash([3 * dpr, 3 * dpr]);
+      ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(px, py); ctx.stroke();
+      ctx.setLineDash([]);
+
+      /* Dot on unit circle at current angle */
+      ctx.fillStyle = f.color + 'cc';
+      ctx.beginPath(); ctx.arc(ux, uy, 3 * dpr, 0, Math.PI * 2); ctx.fill();
+
+      /* Glow at curve tip */
+      const gr = ctx.createRadialGradient(px, py, 0, px, py, 14 * dpr);
+      gr.addColorStop(0,   f.color + 'ee');
+      gr.addColorStop(0.4, f.color + '77');
+      gr.addColorStop(1,   f.color + '00');
+      ctx.fillStyle = gr;
+      ctx.beginPath(); ctx.arc(px, py, 14 * dpr, 0, Math.PI * 2); ctx.fill();
+
+      /* White hot-center dot */
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath(); ctx.arc(px, py, 2.5 * dpr, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+}
+
+/* ─── Full redraw (no animation) ─────────────────────────────── */
+function redraw() {
+  drawBg();
+  funcs.forEach(f => drawFunc(f, f.done ? N_STEPS : f.step));
+}
+
+/* ─── Animation loop ─────────────────────────────────────────── */
+function animLoop() {
+  let running = false;
+  drawBg();
+  funcs.forEach(f => {
+    if (!f.done) {
+      f.step = Math.min(f.step + STEPS_PER_FR, N_STEPS);
+      if (f.step >= N_STEPS) f.done = true;
+      else running = true;
+    }
+    drawFunc(f, f.done ? N_STEPS : f.step);
+  });
+  rafId = running ? requestAnimationFrame(animLoop) : (rafId = null);
+}
+
+/* ─── Theme ──────────────────────────────────────────────────── */
+let lightMode = false;
+document.getElementById('themeBtn').addEventListener('click', () => {
+  lightMode = !lightMode;
+  document.body.classList.toggle('light', lightMode);
+  document.getElementById('themeBtn').textContent = lightMode ? '☾' : '☀';
+  redraw();
+});
+
+/* ─── Events ─────────────────────────────────────────────────── */
+input.addEventListener('keydown', e => { if (e.key === 'Enter') addFunc(input.value); });
+document.getElementById('addBtn').addEventListener('click', () => addFunc(input.value));
+
+document.getElementById('resetBtn').addEventListener('click', () => {
+  if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+  funcs = [];
+  renderList();
+  drawBg();
+  errmsg.textContent = '';
+  input.value = '';
+  input.focus();
+});
+
+document.getElementById('downloadBtn').addEventListener('click', () => {
+  if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+  funcs.forEach(f => { f.step = N_STEPS; f.done = true; });
+  // Draw clean version (no subtitle text)
+  drawBg(true);
+  funcs.forEach(f => drawFunc(f, N_STEPS));
+  const link = document.createElement('a');
+  link.download = 'waveart.png';
+  link.href = canvas.toDataURL('image/png');
+  link.click();
+  // Restore with subtitle
+  redraw();
+});
+
+/* ─── Resize ─────────────────────────────────────────────────── */
+function resize() {
+  const wrap = canvas.parentElement;
+  const dpr  = DPR();
+  canvas.width        = wrap.clientWidth  * dpr;
+  canvas.height       = wrap.clientHeight * dpr;
+  canvas.style.width  = wrap.clientWidth  + 'px';
+  canvas.style.height = wrap.clientHeight + 'px';
+  redraw();
+}
+
+new ResizeObserver(resize).observe(canvas.parentElement);
+resize();
+input.focus();
+</script>
+</body>
+</html>
