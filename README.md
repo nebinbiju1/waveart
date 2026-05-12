@@ -1,8 +1,10 @@
 # WaveArt
 
+[\![Play Now](https://img.shields.io/badge/▶%20Play%20Now-Live%20Demo-brightgreen?style=for-the-badge)](https://nebinbiju1.github.io/waveart/)
+
 A polar function visualizer that draws beautiful mathematical curves around the unit circle — live in your browser.
 
-![WaveArt](https://raw.githubusercontent.com/nebinbiju1/waveart/main/preview.png)
+\![WaveArt](https://raw.githubusercontent.com/nebinbiju1/waveart/main/preview.png)
 
 ## What it does
 
